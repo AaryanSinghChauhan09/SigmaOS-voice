@@ -1,0 +1,26 @@
+# ---
+# schema: .sigmaos-component JSON schema
+# ---
+
+[component]
+name = "sigmaos-voice"
+kind = "system_tool"
+version = "0.1.0"
+format = "bash"
+id = "sigmaos-voice"
+license = "GPL-3.0-or-later"
+description = "Voice & speech — speech-dispatcher TTS: say/voices/volume/rate/modules."
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
+
+[contract]
+provides = ["text_to_speech", "speech_output"]
+depends_on = []
+
+[maturity]
+status = "Stable"
+test_evidence = "bash -n clean; status + voices verified (auto-start, full voice table)"
+next_milestone = ""

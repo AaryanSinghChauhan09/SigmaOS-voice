@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# sigmaos-voice — voice & speech for SigmaOS.
+# speech-dispatcher wrapper: TTS speak, voice list, module status, volume.
+# Inspired by GNOME Settings > Accessibility > Screen Reader and spd-say.
+#
+# Commands:
+#   sigmaos-voice status           speech-dispatcher service + output module
+#   sigmaos-voice say TEXT         Speak TEXT (spd-say)
+#   sigmaos-voice say -f FILE      Speak contents of FILE
+#   sigmaos-voice voices           List available voices
+#   sigmaos-voice volume [0-100]   Get/set speech volume
+#   sigmaos-voice rate [-100..100] Get/set speech rate
+#   sigmaos-voice stop             Stop current speech
+#   sigmaos-voice modules          List output modules
+#   -h, --help                     Show this help
+#
+# Exit code: 0 ok, 1 usage, 2 speech-dispatcher missing.
+
+set -u
+PROG="sigmaos-voice"
+SPD_SAY="${SIGMAOS_SPD_SAY:-spd-say}"
+SPD_CONF="${SIGMAOS_SPD_CONF:-spd-conf}"
+SPD_SEND="${SIGMAOS_SPD_SEND:-spd-send}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  status              speech-dispatcher state, output module, volume
+  say TEXT|-f FILE    Speak text aloud
+  voices              List voices for the current output module
+  volume [0-100]      Get/set speech volume
+  rate [-100..100]    Get/set speech rate
+  stop                Stop speech immediately
+  modules             List configured output modules
+  -h, --help          Show this help
+EOF
+}
+
+have_spd() {
+    command -v "$SPD_SAY" >/dev/null 2>&1 || {
+        echo "$PROG: speech-dispatcher not installed (spd-say)" >&2; return 2; }
+}
+
+spd_cmd() { # send a command to running speech-dispatcher
+    "$SPD_SEND" "$@" 2>/dev/null
+}
+
+cmd_status() {
+    have_spd || return 2
+    echo "== speech-dispatcher =="
+    systemctl --user is-active speech-dispatcher.service 2>/dev/null | \
+        sed 's/^/  service: /' || echo "  service: not a user unit"
+    pgrep -f 'speech-dispatcher' >/dev/null 2>&1 && echo "  process: running" || echo "  process: not running"
+    echo
+    echo "== Output module =="
+    spd_cmd output module 2>/dev/null | head -1 | sed 's/^/  /' || \
+        echo "  (query unavailable — is speech-dispatcher running?)"
+    echo
+    echo "== Voice settings =="
+    local vol rate
+    vol=$(spd_cmd volume 2>/dev/null | head -1)
+    rate=$(spd_cmd voice language 2>/dev/null | head -1)
+    [[ -n "$vol" ]] && echo "  volume: $vol"
+    [[ -n "$rate" ]] && echo "  language: $rate"
+}
+
+cmd_say() {
+    have_spd || return 2
+    if [[ "${1:-}" == "-f" && -n "${2:-}" ]]; then
+        [[ -f "$2" ]] || { echo "$PROG: not a file: $2" >&2; return 1; }
+        exec "$SPD_SAY" -f "$2"
+    fi
+    local text="${*:-}"
+    [[ -z "$text" ]] && { echo "Usage: $PROG say TEXT | say -f FILE" >&2; return 1; }
+    exec "$SPD_SAY" "$text"
+}
+
+cmd_voices() {
+    have_spd || return 2
+    # spd-say -L lists voices for the default output module; it auto-starts
+    # the dispatcher on first use.
+    local out
+    out=$("$SPD_SAY" -L 2>&1) || {
+        echo "$PROG: voice listing failed — is a speech output module installed?"
+        echo "$out" | head -3 >&2; return 1; }
+    echo "$out" | head -30
+}
+
+cmd_volume() {
+    have_spd || return 2
+    local v="${1:-}"
+    if [[ -z "$v" ]]; then
+        spd_cmd volume 2>/dev/null || echo "(unavailable)"
+        return 0
+    fi
+    [[ "$v" =~ ^[0-9]+$ && $v -le 100 ]] || { echo "Usage: $PROG volume [0-100]" >&2; return 1; }
+    spd_cmd "volume $v" && echo "Speech volume -> $v"
+}
+
+cmd_rate() {
+    have_spd || return 2
+    local r="${1:-}"
+    if [[ -z "$r" ]]; then
+        spd_cmd "voice rate" 2>/dev/null || echo "(unavailable)"
+        return 0
+    fi
+    [[ "$r" =~ ^-?[0-9]+$ && $r -ge -100 && $r -le 100 ]] || \
+        { echo "Usage: $PROG rate [-100..100]" >&2; return 1; }
+    spd_cmd "voice rate $r" && echo "Speech rate -> $r"
+}
+
+cmd_stop() {
+    have_spd || return 2
+    spd_cmd stop && echo "Speech stopped"
+}
+
+cmd_modules() {
+    have_spd || return 2
+    echo "== Configured output modules =="
+    spd_conf_get() {
+        grep -rE '^\s*OutputModule' ~/.config/speech-dispatcher/ /etc/speech-dispatcher/ 2>/dev/null
+    }
+    spd_conf_get || echo "  (none configured — using defaults)"
+}
+
+case "${1:-status}" in
+    status)   cmd_status ;;
+    say|speak) shift; cmd_say "$@" ;;
+    voices)   cmd_voices ;;
+    volume)   shift; cmd_volume "$@" ;;
+    rate)     shift; cmd_rate "$@" ;;
+    stop)     cmd_stop ;;
+    modules)  cmd_modules ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")       cmd_status ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
