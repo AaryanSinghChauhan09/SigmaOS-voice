@@ -1,6 +1,6 @@
 ---
 name: sigmaos-voice-maintenance
-description: Maintain SigmaOS-voice (sigmaos): Voice & speech — speech-dispatcher TTS: say/voices/volume/rate/modules.
+description: "Maintain SigmaOS-voice (sigmaos): Voice & speech — speech-dispatcher TTS: say/voices/volume/rate/modules."
 ---
 
 # SigmaOS-voice Maintenance & Parity Skill
