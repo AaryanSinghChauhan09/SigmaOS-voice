@@ -4,7 +4,7 @@ Voice & speech — speech-dispatcher TTS: say/voices/volume/rate/modules.
 
 ## Overview
 
-`SigmaOS-voice` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-voice` — Voice & speech — speech-dispatcher TTS: say/voices/volume/rate/modules. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 
