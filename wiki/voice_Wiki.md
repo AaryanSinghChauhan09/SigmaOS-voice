@@ -6,7 +6,7 @@ Voice & speech — speech-dispatcher TTS: say/voices/volume/rate/modules.
 
 SigmaOS-voice is a SigmaOS component. **Kind:** system_tool · **Category:** sigmaos
 
-**Provides:** `text_to_speech` `speech_output`
+**Provides:** `text_to_speech`, `speech_output`
 
 **Depends on:** (none)
 
