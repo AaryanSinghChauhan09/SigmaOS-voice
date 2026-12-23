@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-voice` code, tests, manifests, or doc
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "sigmavoice" |
+| **Provides** | "text_to_speech", "speech_output" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
